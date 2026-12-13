@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { apiRequest } from "@/lib/api";
 import { clearAccessToken, getAccessToken } from "@/lib/session";
-import { ProfileImageControl } from "./components/profile-image-control";
+import { AccountMenu } from "./components/account-menu";
 import { AdminSidebar } from "./components/admin-sidebar";
 import { OperationsWorkspace } from "./operations";
 
@@ -91,11 +91,9 @@ function formatTime(value: string) {
 function AdminDashboard({
   data,
   onLogout,
-  onImageUploaded,
 }: {
   data: DashboardData;
   onLogout: () => void;
-  onImageUploaded: (imageUrl: string) => void;
 }) {
   const stats = data.adminStats;
   if (!stats) return null;
@@ -115,14 +113,7 @@ function AdminDashboard({
           Rakib
         </Link>
         <div className="header-user">
-          <span className="admin-role-badge">
-            {data.user.role === "SUPER_ADMIN" ? "SUPER ADMIN" : "ADMIN"}
-          </span>
-          <ProfileImageControl imageUrl={data.user.imageUrl} name={data.user.name} onImageUploaded={onImageUploaded} />
-          <span className="header-user-name">{data.user.name}</span>
-          <button className="text-button" onClick={onLogout}>
-            Sign out
-          </button>
+          <AccountMenu user={data.user} onLogout={onLogout} />
         </div>
       </header>
 
@@ -256,7 +247,7 @@ function AdminDashboard({
   );
 }
 
-function Dashboard({ data, onLogout, onImageUploaded }: { data: DashboardData; onLogout: () => void; onImageUploaded: (imageUrl: string) => void }) {
+function Dashboard({ data, onLogout }: { data: DashboardData; onLogout: () => void }) {
   const upcoming = data.schedules
     .filter((schedule) => new Date(schedule.endTime).getTime() >= Date.now())
     .sort(
@@ -284,11 +275,7 @@ function Dashboard({ data, onLogout, onImageUploaded }: { data: DashboardData; o
           {["ADMIN", "SUPER_ADMIN"].includes(data.user.role) && <Link href="/admin">Admin</Link>}
         </nav>
         <div className="header-user">
-          <ProfileImageControl imageUrl={data.user.imageUrl} name={data.user.name} onImageUploaded={onImageUploaded} />
-          <span className="header-user-name">{data.user.name}</span>
-          <button className="text-button" onClick={onLogout}>
-            Sign out
-          </button>
+          <AccountMenu user={data.user} onLogout={onLogout} />
         </div>
       </header>
       <section className="dashboard-content">
@@ -715,13 +702,6 @@ export default function HomePage() {
     setData(null);
   }
 
-  function updateProfileImage(imageUrl: string) {
-    setData((current) => current ? {
-      ...current,
-      user: { ...current.user, imageUrl },
-    } : current);
-  }
-
   if (loading) {
     return (
       <main className="loading-screen">
@@ -733,9 +713,9 @@ export default function HomePage() {
 
   if (data) {
     if (["ADMIN", "SUPER_ADMIN"].includes(data.user.role)) {
-      return <AdminDashboard data={data} onLogout={logout} onImageUploaded={updateProfileImage} />;
+      return <AdminDashboard data={data} onLogout={logout} />;
     }
-    return <Dashboard data={data} onLogout={logout} onImageUploaded={updateProfileImage} />;
+    return <Dashboard data={data} onLogout={logout} />;
   }
 
   return (

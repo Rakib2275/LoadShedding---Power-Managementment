@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { apiRequest } from "@/lib/api";
 import { clearAccessToken, getAccessToken } from "@/lib/session";
 import { AdminSidebar } from "./admin-sidebar";
+import { AccountMenu } from "./account-menu";
 
 type WorkspaceRoute =
   | "analytics"
@@ -26,6 +27,8 @@ type User = {
   id: string;
   name: string;
   role: string;
+  email: string;
+  imageUrl?: string;
 };
 
 const pageDetails: Record<WorkspaceRoute, { eyebrow: string; title: string; description: string }> = {
@@ -220,19 +223,7 @@ export function WorkspacePage({
           {isAdmin && <Link href="/audit-log">Audit log</Link>}
         </nav>}
         <div className="header-user">
-          {isAdmin && (
-            <span className="admin-role-badge">
-              {user.role === "SUPER_ADMIN" ? "SUPER ADMIN" : "ADMIN"}
-            </span>
-          )}
-          <details className="profile-menu">
-            <summary><span className="avatar">{user.name.charAt(0).toUpperCase()}</span><span className="header-user-name">{user.name}</span></summary>
-            <div className="profile-menu-popover">
-              <Link href="/profile">Profile</Link>
-              <Link href="/payments">Billing</Link>
-              <button className="text-button" onClick={logout} type="button">Logout</button>
-            </div>
-          </details>
+          <AccountMenu user={user} onLogout={logout} />
         </div>
       </header>
 
