@@ -1,0 +1,8 @@
+import Link from "next/link";
+
+export default async function BlogArticlePage({params}:{params:Promise<{slug:string}>}){
+ const {slug}=await params;
+ const titles:Record<string,string>={"planning-checklist":"How to prepare for a scheduled supply interruption","network-basics":"Understanding areas, feeders, and substations","outage-safety":"What to do when an outage happens"};
+ const title=titles[slug]||"Rakib service guide";
+ return <main className="public-page info-page"><header className="public-header info-header"><Link className="brand" href="/"><span className="brand-mark">R</span>Rakib</Link><nav><Link href="/blog">All articles</Link><Link href="/explore">Explore</Link><Link className="button button-dark" href="/login">Log in</Link></nav></header><section className="info-hero"><span className="eyebrow">FIELD NOTES · PRACTICAL GUIDE</span><h1>{title}</h1><p>Use published schedule and outage information to prepare safely and make informed decisions.</p></section><section className="info-content"><div className="policy-card"><h2>Start with the published schedule</h2><p>Check the confirmed start and end times for your area before planning essential work. A schedule can change, so return to your area view for the latest status.</p><h2>Prepare in three steps</h2><ul><li>Charge communication devices and essential battery equipment.</li><li>Save important work and close equipment that could be affected by an interruption.</li><li>Keep a small emergency light or torch in an accessible location.</li></ul><h2>Know when to report</h2><p>Use the Outage workspace if the interruption is unexpected or differs significantly from published information. Include the area and the time the issue started.</p></div></section></main>;
+}

@@ -14,6 +14,7 @@ type WorkspaceRoute =
   | "incidents"
   | "outage"
   | "payments"
+  | "profile"
   | "schedules"
   | "schedules-areas"
   | "feeders"
@@ -57,6 +58,11 @@ const pageDetails: Record<WorkspaceRoute, { eyebrow: string; title: string; desc
     eyebrow: "ACCOUNT BILLING",
     title: "Payments",
     description: "Start a bKash payment and review transaction history.",
+  },
+  profile: {
+    eyebrow: "PERSONAL ACCOUNT",
+    title: "My profile",
+    description: "Review and update your personal account information.",
   },
   feeders: {
     eyebrow: "NETWORK INFRASTRUCTURE",
@@ -219,11 +225,14 @@ export function WorkspacePage({
               {user.role === "SUPER_ADMIN" ? "SUPER ADMIN" : "ADMIN"}
             </span>
           )}
-          <span className="avatar">{user.name.charAt(0).toUpperCase()}</span>
-          <span className="header-user-name">{user.name}</span>
-          <button className="text-button" onClick={logout} type="button">
-            Sign out
-          </button>
+          <details className="profile-menu">
+            <summary><span className="avatar">{user.name.charAt(0).toUpperCase()}</span><span className="header-user-name">{user.name}</span></summary>
+            <div className="profile-menu-popover">
+              <Link href="/profile">Profile</Link>
+              <Link href="/payments">Billing</Link>
+              <button className="text-button" onClick={logout} type="button">Logout</button>
+            </div>
+          </details>
         </div>
       </header>
 

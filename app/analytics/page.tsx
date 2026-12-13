@@ -52,6 +52,11 @@ function statusLabel(value: string) {
   return value.replaceAll("_", " ").toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
+function chartPercent(value: number, values: number[]) {
+  const maximum = Math.max(...values, 1);
+  return `${Math.max(12, (value / maximum) * 100)}%`;
+}
+
 function AnalyticsPanel() {
   const [overview, setOverview] = useState<AnalyticsOverview | null>(null);
   const [analytics, setAnalytics] = useState<OutageAnalytics | null>(null);
@@ -110,6 +115,7 @@ function AnalyticsPanel() {
         </div>
         {error && <p className="workspace-message workspace-error" role="alert">{error}</p>}
         {loading && !overview ? <div className="workspace-empty">Loading platform analytics…</div> : overview ? (
+          <>
           <div className="infrastructure-summary">
             <div><strong>{overview.users.total}</strong><span>Users</span></div>
             <div><strong>{overview.infrastructure.areas}</strong><span>Service areas</span></div>
@@ -118,6 +124,13 @@ function AnalyticsPanel() {
             <div><strong>{overview.payments.successful}</strong><span>Successful payments</span></div>
             <div><strong>৳{overview.payments.successfulAmount.toLocaleString()}</strong><span>Collected</span></div>
           </div>
+          <div className="analytics-chart" aria-label="Dynamic platform distribution chart">
+            <div><span style={{height:chartPercent(overview.users.total,[overview.users.total,overview.infrastructure.areas,overview.infrastructure.schedules,overview.outages.total])}} /><b>Users</b></div>
+            <div><span style={{height:chartPercent(overview.infrastructure.areas,[overview.users.total,overview.infrastructure.areas,overview.infrastructure.schedules,overview.outages.total])}} /><b>Areas</b></div>
+            <div><span style={{height:chartPercent(overview.infrastructure.schedules,[overview.users.total,overview.infrastructure.areas,overview.infrastructure.schedules,overview.outages.total])}} /><b>Schedules</b></div>
+            <div><span style={{height:chartPercent(overview.outages.total,[overview.users.total,overview.infrastructure.areas,overview.infrastructure.schedules,overview.outages.total])}} /><b>Outages</b></div>
+          </div>
+          </>
         ) : <div className="workspace-empty">Platform analytics are unavailable.</div>}
       </section>
 

@@ -59,6 +59,12 @@ export default function LoginPage() {
     }
   }
 
+  function useDemoLogin() {
+    setEmail("customer@rakib.example");
+    setPassword("Customer1!");
+    setError("");
+  }
+
   async function handleGoogleCredential(credential: string) {
     if (googleSubmittingRef.current) return;
     googleSubmittingRef.current = true;
@@ -161,7 +167,13 @@ export default function LoginPage() {
             <button className="button button-dark auth-submit" disabled={submitting} type="submit">
               {submitting ? "Logging in…" : "Log in"} <span aria-hidden="true">→</span>
             </button>
+            <button className="button button-light demo-login" onClick={useDemoLogin} type="button">
+              Use demo credentials
+            </button>
           </form>
+          <div className="social-login-row">
+            <button type="button" className="social-login" onClick={() => setError("Facebook login requires a configured provider.")}>f Continue with Facebook</button>
+          </div>
           {googleClientId ? (
             <>
               <div className="auth-divider"><span>or continue with</span></div>

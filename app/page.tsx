@@ -414,15 +414,36 @@ function Dashboard({ data, onLogout, onImageUploaded }: { data: DashboardData; o
 }
 
 function LandingPage() {
+  const [darkMode, setDarkMode] = useState(false);
+  const [slide, setSlide] = useState(0);
+  const [subscribed, setSubscribed] = useState(false);
+  const heroSlides = [
+    ["Stay ahead of", "the switch.", "Clear, timely load schedule updates for your area—so your day can keep moving."],
+    ["Plan with", "confidence.", "Compare upcoming service windows and keep your household prepared."],
+    ["Know before", "the outage.", "Follow verified updates from operators across your community."],
+  ];
+  const featuredAreas = [
+    { id: "thimphu-north", name: "Thimphu North", code: "TN-01", status: "Schedule live", image: "🏔️", rating: "4.8", date: "Updated today" },
+    { id: "paro-valley", name: "Paro Valley", code: "PV-04", status: "2 upcoming", image: "🌿", rating: "4.6", date: "Updated 1h ago" },
+    { id: "phuentsholing", name: "Phuentsholing", code: "PL-02", status: "Stable", image: "⚡", rating: "4.7", date: "Updated 3h ago" },
+    { id: "mongar-central", name: "Mongar Central", code: "MC-07", status: "Schedule live", image: "☀️", rating: "4.5", date: "Updated today" },
+  ];
+
   return (
-    <main className="landing-shell">
+    <main className={darkMode ? "landing-shell dark-mode" : "landing-shell"}>
       <header className="site-header landing-header">
         <Link className="brand" href="/" aria-label="Rakib home">
           <span className="brand-mark">R</span>
           Rakib
         </Link>
         <nav className="landing-nav">
-          <a href="#how-it-works">How it works</a>
+          <Link href="/explore">Explore</Link>
+          <Link href="/about">About</Link>
+          <Link href="/blog">Insights</Link>
+          <a href="#faq">Help</a>
+          <button className="theme-toggle" onClick={() => setDarkMode((value) => !value)} type="button" aria-label="Toggle light and dark mode">
+            {darkMode ? "☀" : "◐"}
+          </button>
           <Link href="/login">Log in</Link>
           <Link className="button button-dark nav-cta" href="/register">
             Create account <span aria-hidden="true">→</span>
@@ -433,16 +454,20 @@ function LandingPage() {
       <section className="hero">
         <div className="hero-copy">
           <span className="eyebrow"><span className="eyebrow-dot" /> POWER, WITH A PLAN</span>
-          <h1>Stay ahead of<br />the <span>switch.</span></h1>
+          <h1>{heroSlides[slide][0]}<br />the <span>{heroSlides[slide][1]}</span></h1>
           <p className="hero-description">
-            Clear, timely load schedule updates for your area—so your day can
-            keep moving, whatever the grid is doing.
+            {heroSlides[slide][2]}
           </p>
           <div className="hero-actions">
             <Link className="button button-dark" href="/register">
               Get started <span aria-hidden="true">→</span>
             </Link>
             <Link className="button button-light" href="/login">I have an account</Link>
+          </div>
+          <div className="hero-slider" aria-label="Hero slides">
+            {heroSlides.map((_, index) => (
+              <button className={slide === index ? "active" : ""} onClick={() => setSlide(index)} aria-label={`Show hero slide ${index + 1}`} key={index} type="button" />
+            ))}
           </div>
           <div className="hero-proof">
             <span className="proof-avatars"><i>R</i><i>M</i><i>A</i></span>
@@ -492,6 +517,119 @@ function LandingPage() {
           <p>Plan ahead with clear, operator-provided information.</p>
         </article>
       </section>
+
+      <section className="landing-section area-directory" id="areas">
+        <div className="section-heading">
+          <div><span className="eyebrow">SERVICE DIRECTORY</span><h2>Coverage close to home</h2></div>
+          <Link className="text-link" href="/explore">Explore all areas →</Link>
+        </div>
+        <div className="public-card-grid">
+          {featuredAreas.map((area) => (
+            <article className="public-card" key={area.id}>
+              <div className="public-card-image" aria-hidden="true"><span>{area.image}</span><b>{area.status}</b></div>
+              <div className="public-card-body">
+                <div className="public-card-title"><h3>{area.name}</h3><span>★ {area.rating}</span></div>
+                <p>Connected feeder coverage and verified operating updates for {area.code}.</p>
+                <div className="public-card-meta"><span>⌖ {area.code}</span><span>{area.date}</span></div>
+                <Link className="button button-light public-card-button" href={`/explore/${area.id}`}>View details</Link>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="landing-section services-section" id="services">
+        <div className="section-heading">
+          <div><span className="eyebrow">EVERYDAY TOOLS</span><h2>One account. Better visibility.</h2></div>
+        </div>
+        <div className="service-grid">
+          <article><span>01</span><h3>Schedule planning</h3><p>Review planned and recent supply windows in a clear timeline.</p></article>
+          <article><span>02</span><h3>Area monitoring</h3><p>Follow the substations, feeders, and zones that serve your location.</p></article>
+          <article><span>03</span><h3>Outage reporting</h3><p>Submit an interruption report and follow its progress to restoration.</p></article>
+          <article><span>04</span><h3>Smart payments</h3><p>Start secure bKash checkout and keep your payment history together.</p></article>
+        </div>
+      </section>
+
+      <section className="landing-section stats-section">
+        <div><strong>24/7</strong><span>Service visibility</span></div>
+        <div><strong>4</strong><span>Network levels</span></div>
+        <div><strong>Live</strong><span>Schedule updates</span></div>
+        <div><strong>2×</strong><span>AI planning assistance</span></div>
+      </section>
+
+      <section className="landing-section ai-section">
+        <div className="ai-copy">
+          <span className="eyebrow">RAKIB AI</span>
+          <h2>A smarter way to prepare</h2>
+          <p>Ask practical questions, summarize schedule risk, and get a recommended prep window based on published activity.</p>
+          <ul><li>Natural-language schedule summaries</li><li>Personal preparation recommendations</li></ul>
+          <Link className="button button-dark" href="/login">Try the smart assistant →</Link>
+        </div>
+        <div className="ai-demo">
+          <div className="ai-question">“What should I prepare for tomorrow?”</div>
+          <div className="ai-answer"><span className="brand-mark">R</span><p><b>Recommended prep window</b><br />Charge essential devices by 9:30 PM. The next published schedule begins at 10:00 PM for Thimphu North.</p></div>
+          <div className="ai-chips"><button type="button">Charge devices</button><button type="button">Save a reminder</button><button type="button">View schedule</button></div>
+        </div>
+      </section>
+
+      <section className="landing-section highlights-section">
+        <div className="highlight-feature"><span className="eyebrow">COMMUNITY TRUST</span><h2>Built around real operational information</h2><p>Rakib brings residents, operators, and administrators into a common view of the network.</p></div>
+        <div className="highlight-list">
+          <article><b>Verified sources</b><span>Operator-published schedules and incident updates</span></article>
+          <article><b>Role-based access</b><span>Clear tools for customers, operators, and administrators</span></article>
+          <article><b>Accessible everywhere</b><span>Responsive layouts and readable status feedback</span></article>
+        </div>
+      </section>
+
+      <section className="landing-section testimonials-section">
+        <div className="section-heading"><div><span className="eyebrow">COMMUNITY NOTES</span><h2>Useful on an ordinary day</h2></div></div>
+        <div className="testimonial-grid">
+          <blockquote><p>“I can check the schedule before planning evening work and avoid last-minute surprises.”</p><footer><b>Samira R.</b><span>Thimphu customer</span></footer></blockquote>
+          <blockquote><p>“The area view makes it easy to see which feeder and zone belong to a service location.”</p><footer><b>Tashi D.</b><span>Network operator</span></footer></blockquote>
+          <blockquote><p>“Outage status is easy to follow, from a first report through restoration.”</p><footer><b>Karma N.</b><span>Community administrator</span></footer></blockquote>
+        </div>
+      </section>
+
+      <section className="landing-section blog-section">
+        <div className="section-heading"><div><span className="eyebrow">FIELD NOTES</span><h2>Practical ideas for better planning</h2></div><Link className="text-link" href="/blog">View all articles →</Link></div>
+        <div className="blog-grid">
+          <article><span>PLANNING · 4 MIN</span><h3>How to prepare for a scheduled supply interruption</h3><p>A simple checklist for homes and small businesses.</p><Link href="/blog/planning-checklist">Read article →</Link></article>
+          <article><span>NETWORK · 6 MIN</span><h3>Understanding areas, feeders, and substations</h3><p>Learn how the service network is organized.</p><Link href="/blog/network-basics">Read article →</Link></article>
+          <article><span>SAFETY · 5 MIN</span><h3>What to do when an outage happens</h3><p>Safety-first steps while work restores supply.</p><Link href="/blog/outage-safety">Read article →</Link></article>
+        </div>
+      </section>
+
+      <section className="landing-section faq-section" id="faq">
+        <div><span className="eyebrow">COMMON QUESTIONS</span><h2>Answers before you go</h2></div>
+        <div className="faq-list">
+          <details open><summary>How do I find my service area?</summary><p>Open Explore, search by name or code, then use the area details page to review coverage.</p></details>
+          <details><summary>Are schedules updated automatically?</summary><p>Schedules are published and maintained by authorized operators and administrators.</p></details>
+          <details><summary>Can I report an outage?</summary><p>Yes. Customers can sign in and submit a report from the Outages workspace.</p></details>
+          <details><summary>Is a payment required to use Rakib?</summary><p>Schedule and outage information is available through the account dashboard. Payment tools are used only for billing features.</p></details>
+        </div>
+      </section>
+
+      <section className="newsletter-section">
+        <div><span className="eyebrow">NETWORK UPDATES</span><h2>Get a useful weekly briefing</h2></div>
+        <form onSubmit={(event) => {event.preventDefault(); setSubscribed(true);}}>
+          <label className="sr-only" htmlFor="newsletter-email">Email address</label>
+          <input id="newsletter-email" type="email" required placeholder="you@example.com" />
+          <button className="button button-dark" type="submit">{subscribed ? "Subscribed ✓" : "Subscribe"}</button>
+        </form>
+      </section>
+
+      <section className="landing-cta">
+        <div><span className="eyebrow">START WITH YOUR AREA</span><h2>Make the next interruption less disruptive.</h2></div>
+        <div className="hero-actions"><Link className="button button-dark" href="/register">Create account →</Link><Link className="button button-light" href="/explore">Browse areas</Link></div>
+      </section>
+
+      <footer className="landing-footer">
+        <div className="footer-brand-column"><Link className="brand footer-brand" href="/"><span className="brand-mark">R</span>Rakib</Link><p>Clearer days start with better information.</p></div>
+        <div className="footer-links"><b>Explore</b><Link href="/explore">Service areas</Link><Link href="/schedules">Schedules</Link><Link href="/outage">Outages</Link></div>
+        <div className="footer-links"><b>Company</b><Link href="/about">About</Link><Link href="/contact">Contact</Link><Link href="/blog">Blog</Link></div>
+        <div className="footer-links"><b>Support</b><Link href="/help">Help center</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link></div>
+        <div className="footer-bottom"><span>© {new Date().getFullYear()} Rakib</span><div><a href="https://facebook.com" aria-label="Facebook">f</a><a href="https://linkedin.com" aria-label="LinkedIn">in</a><a href="mailto:hello@rakib.example" aria-label="Email">@</a></div></div>
+      </footer>
       <footer className="landing-footer">
         <Link className="brand footer-brand" href="/"><span className="brand-mark">R</span>Rakib</Link>
         <span>Clearer days start with better information.</span>
