@@ -2,41 +2,63 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { apiRequest } from "@/lib/api";
 
-const areas = [
-  { id:"thimphu-north", name:"Thimphu North", code:"TN-01", zone:"North", status:"Schedule live", rating:4.8, price:0, image:"🏔️", date:"Today" },
-  { id:"paro-valley", name:"Paro Valley", code:"PV-04", zone:"West", status:"2 upcoming", rating:4.6, price:0, image:"🌿", date:"Today" },
-  { id:"phuentsholing", name:"Phuentsholing", code:"PL-02", zone:"South", status:"Stable", rating:4.7, price:0, image:"⚡", date:"Yesterday" },
-  { id:"mongar-central", name:"Mongar Central", code:"MC-07", zone:"East", status:"Schedule live", rating:4.5, price:0, image:"☀️", date:"Today" },
-  { id:"punakha-river", name:"Punakha River", code:"PK-03", zone:"West", status:"Notice posted", rating:4.4, price:0, image:"🌊", date:"2 days ago" },
-  { id:"bumthang-town", name:"Bumthang Town", code:"BT-05", zone:"Central", status:"Stable", rating:4.9, price:0, image:"🏡", date:"Yesterday" },
-  { id:"trashigang-east", name:"Trashigang East", code:"TE-08", zone:"East", status:"2 upcoming", rating:4.3, price:0, image:"⛰️", date:"Today" },
-  { id:"samtse-market", name:"Samtse Market", code:"SM-06", zone:"South", status:"Schedule live", rating:4.6, price:0, image:"🏬", date:"Today" },
-];
+type ExploreArea = {
+  id:string;
+  name:string;
+  code:string;
+  feeder?: {
+    name?: string;
+    code?: string;
+    substation?: {
+      zone?: { name:string };
+    };
+  };
+  updatedAt:string;
+};
 
 export default function ExplorePage() {
   const [loading, setLoading] = useState(true);
+  const [error,setError]=useState("");
+  const [areas,setAreas]=useState<ExploreArea[]>([]);
   const [search, setSearch] = useState("");
   const [zone, setZone] = useState("");
-  const [rating, setRating] = useState("");
-  const [status, setStatus] = useState("");
+  const [feeder, setFeeder] = useState("");
   const [sort, setSort] = useState("name");
   const [page, setPage] = useState(1);
 
-  useEffect(() => { const timer = window.setTimeout(() => setLoading(false), 550); return () => window.clearTimeout(timer); }, []);
+  useEffect(() => {
+    let cancelled=false;
+    async function loadAreas(){
+      setLoading(true);
+      setError("");
+      try {
+        const response=await apiRequest<{data:ExploreArea[];meta:{total:number}}>(
+          "/api/v1/area?page=1&limit=100&sortBy=name&sortOrder=asc"
+        );
+        if(!cancelled)setAreas(response.data.data);
+      } catch(requestError){
+        if(!cancelled)setError(requestError instanceof Error?requestError.message:"Unable to load service areas.");
+      } finally {
+        if(!cancelled)setLoading(false);
+      }
+    }
+    void loadAreas();
+    return ()=>{cancelled=true};
+  }, []);
 
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
-    const result = areas.filter((area) =>
-      (!query || `${area.name} ${area.code}`.toLowerCase().includes(query)) &&
-      (!zone || area.zone === zone) &&
-      (!rating || area.rating >= Number(rating)) &&
-      (!status || area.status === status)
-    );
-    if (sort === "rating") return [...result].sort((a,b) => b.rating-a.rating);
-    if (sort === "recent") return [...result].sort((a,b) => (a.date === "Today" ? -1 : 1));
+    const result = areas.filter((area) => {
+      const areaZone=area.feeder?.substation?.zone?.name||"Network";
+      return (!query || `${area.name} ${area.code}`.toLowerCase().includes(query)) &&
+      (!zone || areaZone === zone) &&
+      (!feeder || area.feeder?.name === feeder);
+    });
+    if (sort === "recent") return [...result].sort((a,b) => new Date(b.updatedAt).getTime()-new Date(a.updatedAt).getTime());
     return [...result].sort((a,b) => a.name.localeCompare(b.name));
-  }, [search, zone, rating, status, sort]);
+  }, [areas, search, zone, feeder, sort]);
 
   const pageSize = 4;
   const pages = Math.max(1, Math.ceil(filtered.length/pageSize));
@@ -54,14 +76,14 @@ export default function ExplorePage() {
           <label>Search area<input value={search} onChange={(event) => {setSearch(event.target.value); setPage(1);}} placeholder="Name or area code" /></label>
           {suggestions.length > 0 && search && <div className="search-suggestions">{suggestions.map((area) => <button key={area.id} onClick={() => {setSearch(area.name); setPage(1);}} type="button"><b>{area.name}</b><span>{area.code}</span></button>)}</div>}
           <label>Zone<select value={zone} onChange={(event) => {setZone(event.target.value); setPage(1);}}><option value="">All zones</option>{["North","West","South","East","Central"].map((item) => <option key={item}>{item}</option>)}</select></label>
-          <label>Minimum rating<select value={rating} onChange={(event) => {setRating(event.target.value); setPage(1);}}><option value="">Any rating</option><option value="4.5">4.5 and up</option><option value="4.7">4.7 and up</option></select></label>
-          <label>Status<select value={status} onChange={(event) => {setStatus(event.target.value); setPage(1);}}><option value="">Any status</option>{["Schedule live","2 upcoming","Stable","Notice posted"].map((item) => <option key={item}>{item}</option>)}</select></label>
-          <button className="button button-light" onClick={() => {setSearch("");setZone("");setRating("");setStatus("");setPage(1);}} type="button">Clear filters</button>
+          <label>Feeder<select value={feeder} onChange={(event) => {setFeeder(event.target.value); setPage(1);}}><option value="">All feeders</option>{Array.from(new Set(areas.map((area) => area.feeder?.name).filter((name): name is string => Boolean(name)))).map((name) => <option key={name}>{name}</option>)}</select></label>
+          <button className="button button-light" onClick={() => {setSearch("");setZone("");setFeeder("");setPage(1);}} type="button">Clear filters</button>
         </aside>
         <div className="explore-results">
-          <div className="explore-toolbar"><span>{filtered.length} areas found</span><label>Sort<select value={sort} onChange={(event) => setSort(event.target.value)}><option value="name">Name A–Z</option><option value="rating">Highest rating</option><option value="recent">Recently updated</option></select></label></div>
+          <div className="explore-toolbar"><span>{filtered.length} areas found</span><label>Sort<select value={sort} onChange={(event) => setSort(event.target.value)}><option value="name">Name A–Z</option><option value="recent">Recently updated</option></select></label></div>
+          {error && <p className="workspace-message workspace-error" role="alert">{error}</p>}
           {loading ? <div className="public-card-grid">{[1,2,3,4].map((item) => <div className="skeleton-card" key={item}><div /><div /><div /></div>)}</div> :
-          visible.length ? <div className="public-card-grid">{visible.map((area) => <article className="public-card" key={area.id}><div className="public-card-image"><span>{area.image}</span><b>{area.status}</b></div><div className="public-card-body"><div className="public-card-title"><h3>{area.name}</h3><span>★ {area.rating}</span></div><p>Operational coverage for {area.zone} zone with verified schedule updates.</p><div className="public-card-meta"><span>⌖ {area.code}</span><span>{area.date}</span></div><Link className="button button-light public-card-button" href={`/explore/${area.id}`}>View details</Link></div></article>)}</div> :
+          visible.length ? <div className="public-card-grid">{visible.map((area) => <article className="public-card" key={area.id}><div className="public-card-image"><span>⚡</span><b>Published area</b></div><div className="public-card-body"><div className="public-card-title"><h3>{area.name}</h3><span>{area.feeder?.code || "Network"}</span></div><p>{area.feeder?.substation?.zone?.name ? `Service coverage in ${area.feeder.substation.zone.name} zone.` : "Operational service coverage published by the network."}</p><div className="public-card-meta"><span>⌖ {area.code}</span><span>{new Date(area.updatedAt).toLocaleDateString()}</span></div><Link className="button button-light public-card-button" href={`/explore/${area.id}`}>View details</Link></div></article>)}</div> :
           <div className="public-empty"><h2>No matching areas</h2><p>Try removing one or more filters.</p></div>}
           <div className="pagination"><button disabled={currentPage===1} onClick={() => setPage((value) => value-1)} type="button">← Previous</button><span>Page {currentPage} of {pages}</span><button disabled={currentPage===pages} onClick={() => setPage((value) => value+1)} type="button">Next →</button></div>
         </div>

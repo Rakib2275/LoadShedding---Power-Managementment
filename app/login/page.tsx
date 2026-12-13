@@ -24,6 +24,11 @@ type GoogleIdentityApi = {
 declare global {
   interface Window {
     google?: GoogleIdentityApi;
+    fbAsyncInit?: () => void;
+    FB?: {
+      init: (options: { appId: string; cookie: boolean; xfbml: boolean; version: string }) => void;
+      login: (callback: (response: { authResponse?: { accessToken: string } }) => void, options: { scope: string }) => void;
+    };
   }
 }
 
@@ -37,6 +42,43 @@ export default function LoginPage() {
   const googleButtonRef = useRef<HTMLDivElement>(null);
   const googleSubmittingRef = useRef(false);
   const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+  const facebookAppId = process.env.NEXT_PUBLIC_FACEBOOK_APP_ID;
+
+  async function handleFacebookLogin() {
+    if (!facebookAppId) {
+      setError("Facebook login is not configured.");
+      return;
+    }
+    if (!window.FB) {
+      setError("Facebook login is still loading. Try again in a moment.");
+      return;
+    }
+    window.FB.login(async (response) => {
+      if (!response.authResponse?.accessToken) {
+        setError("Facebook login was cancelled.");
+        return;
+      }
+      setSubmitting(true);
+      setError("");
+      try {
+        const result = await apiRequest<LoginResult>("/api/v1/auth/facebook", {
+          method: "POST",
+          body: JSON.stringify({ accessToken: response.authResponse.accessToken }),
+        });
+        saveAccessToken(result.data.accessToken);
+        router.replace("/");
+      } catch (requestError) {
+        setError(requestError instanceof Error ? requestError.message : "Unable to sign in with Facebook.");
+      } finally {
+        setSubmitting(false);
+      }
+    }, { scope: "email,public_profile" });
+  }
+
+  function initializeFacebook() {
+    if (!facebookAppId || !window.FB) return;
+    window.FB.init({ appId: facebookAppId, cookie: true, xfbml: true, version: "v20.0" });
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -172,8 +214,21 @@ export default function LoginPage() {
             </button>
           </form>
           <div className="social-login-row">
-            <button type="button" className="social-login" onClick={() => setError("Facebook login requires a configured provider.")}>f Continue with Facebook</button>
+            <button type="button" className="social-login" disabled={submitting} onClick={handleFacebookLogin}>f Continue with Facebook</button>
           </div>
+          {facebookAppId && (
+            <>
+              <div id="fb-root" />
+              <Script
+                src="https://connect.facebook.net/en_US/sdk.js"
+                strategy="afterInteractive"
+                onLoad={() => {
+                  window.fbAsyncInit = initializeFacebook;
+                  initializeFacebook();
+                }}
+              />
+            </>
+          )}
           {googleClientId ? (
             <>
               <div className="auth-divider"><span>or continue with</span></div>

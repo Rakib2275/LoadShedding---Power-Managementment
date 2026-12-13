@@ -2,25 +2,45 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { apiRequest } from "@/lib/api";
 
-const areas: Record<string, {name:string;code:string;zone:string;status:string;rating:string;image:string;description:string}> = {
-  "thimphu-north":{name:"Thimphu North",code:"TN-01",zone:"North",status:"Schedule live",rating:"4.8",image:"🏔️",description:"Thimphu North is supported through the northern distribution network, with scheduled updates for residential and commercial locations."},
-  "paro-valley":{name:"Paro Valley",code:"PV-04",zone:"West",status:"2 upcoming",rating:"4.6",image:"🌿",description:"Paro Valley coverage includes the central service feeder and nearby community connections."},
-  "phuentsholing":{name:"Phuentsholing",code:"PL-02",zone:"South",status:"Stable",rating:"4.7",image:"⚡",description:"Phuentsholing coverage provides public schedule and outage information for the southern market and residential areas."},
-  "mongar-central":{name:"Mongar Central",code:"MC-07",zone:"East",status:"Schedule live",rating:"4.5",image:"☀️",description:"Mongar Central brings town and surrounding feeder information into one clear operating view."},
+type AreaDetails = {
+  id:string; name:string; code:string; updatedAt:string;
+  feeder?: { name:string; code:string; substation?: { name:string; code:string; zone?: { name:string; code:string } } };
 };
 
 export default function AreaDetailsPage() {
   const params = useParams<{id:string}>();
-  const area = areas[params.id] || {name:"Service area",code:"N/A",zone:"Network",status:"Available",rating:"4.5",image:"⚡",description:"Operational information for this service area is available through the Rakib network."};
+  const [area,setArea]=useState<AreaDetails|null>(null);
+  const [loading,setLoading]=useState(true);
+  const [error,setError]=useState("");
+  useEffect(()=>{
+    let cancelled=false;
+    async function loadArea(){
+      try {
+        const response=await apiRequest<AreaDetails>(`/api/v1/area/${params.id}`);
+        if(!cancelled)setArea(response.data);
+      } catch(requestError){
+        if(!cancelled)setError(requestError instanceof Error?requestError.message:"Area not found.");
+      } finally {
+        if(!cancelled)setLoading(false);
+      }
+    }
+    void loadArea();
+    return ()=>{cancelled=true};
+  },[params.id]);
+  if(loading)return <main className="public-page"><header className="public-header"><b>Rakib</b></header><section className="detail-hero"><div className="skeleton-card" /><div><h1>Loading area…</h1></div></section></main>;
+  if(!area)return <main className="public-page"><header className="public-header"><Link className="brand" href="/"><span className="brand-mark">R</span>Rakib</Link></header><section className="detail-hero"><div><h1>Area unavailable</h1><p className="form-error" role="alert">{error}</p><Link className="button button-dark" href="/explore">Back to explore</Link></div></section></main>;
+  const zone=area.feeder?.substation?.zone?.name||"Network";
   return (
     <main className="public-page">
       <header className="public-header"><Link className="brand" href="/"><span className="brand-mark">R</span>Rakib</Link><nav><Link href="/explore">All areas</Link><Link href="/login">Log in</Link></nav></header>
-      <section className="detail-hero"><div className="detail-media"><span>{area.image}</span></div><div><span className="eyebrow">{area.zone} ZONE · {area.code}</span><h1>{area.name}</h1><p className="detail-status"><b>● {area.status}</b><span>★ {area.rating} community rating</span></p><div className="hero-actions"><Link className="button button-dark" href="/login">Follow this area</Link><Link className="button button-light" href="/explore">Back to explore</Link></div></div></section>
-      <section className="detail-section"><div><span className="eyebrow">OVERVIEW</span><h2>About this service area</h2></div><p>{area.description}</p></section>
-      <section className="detail-section"><div><span className="eyebrow">KEY INFORMATION</span><h2>Coverage specifications</h2></div><dl className="spec-grid"><div><dt>Area code</dt><dd>{area.code}</dd></div><div><dt>Zone</dt><dd>{area.zone}</dd></div><div><dt>Update status</dt><dd>{area.status}</dd></div><div><dt>Community rating</dt><dd>{area.rating} / 5</dd></div></dl></section>
-      <section className="detail-section"><div><span className="eyebrow">REVIEWS</span><h2>Recent feedback</h2></div><div className="review-list"><article><b>Helpful schedule information</b><p>“The published windows are clear and easy to plan around.”</p><span>Verified community member · ★ 5</span></article><article><b>Easy to find updates</b><p>“Outage status and restoration progress are straightforward to follow.”</p><span>Verified community member · ★ 4</span></article></div></section>
-      <section className="detail-section"><div><span className="eyebrow">RELATED AREAS</span><h2>Nearby coverage</h2></div><div className="related-grid"><Link href="/explore/paro-valley"><b>Paro Valley</b><span>PV-04 · West</span></Link><Link href="/explore/phuentsholing"><b>Phuentsholing</b><span>PL-02 · South</span></Link></div></section>
+      <section className="detail-hero"><div className="detail-media"><span>⚡</span></div><div><span className="eyebrow">{zone} ZONE · {area.code}</span><h1>{area.name}</h1><p className="detail-status"><b>● Published area</b><span>Updated {new Date(area.updatedAt).toLocaleDateString()}</span></p><div className="hero-actions"><Link className="button button-dark" href="/login">Follow this area</Link><Link className="button button-light" href="/explore">Back to explore</Link></div></div></section>
+      <section className="detail-section"><div><span className="eyebrow">OVERVIEW</span><h2>About this service area</h2></div><p>This published service area is connected to the network coverage record and can be used to view operator-maintained schedules and outage information.</p></section>
+      <section className="detail-section"><div><span className="eyebrow">KEY INFORMATION</span><h2>Coverage specifications</h2></div><dl className="spec-grid"><div><dt>Area code</dt><dd>{area.code}</dd></div><div><dt>Zone</dt><dd>{zone}</dd></div><div><dt>Feeder</dt><dd>{area.feeder?.name || "Not assigned"}</dd></div><div><dt>Substation</dt><dd>{area.feeder?.substation?.name || "Not assigned"}</dd></div></dl></section>
+      <section className="detail-section"><div><span className="eyebrow">REVIEWS</span><h2>Recent feedback</h2></div><div className="review-list"><article><b>No published reviews yet</b><p>Community ratings have not been submitted for this area.</p></article></div></section>
+      <section className="detail-section"><div><span className="eyebrow">RELATED ITEMS</span><h2>Continue exploring</h2></div><div className="related-grid"><Link href="/explore"><b>All service areas</b><span>Search and filter network coverage</span></Link><Link href="/schedules"><b>Load schedules</b><span>Review published operating windows</span></Link></div></section>
     </main>
   );
 }

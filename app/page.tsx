@@ -418,6 +418,7 @@ function LandingPage() {
   const [slide, setSlide] = useState(0);
   const [subscribed, setSubscribed] = useState(false);
   const [newsletterError, setNewsletterError] = useState("");
+  const [aiAnswer,setAiAnswer]=useState("Charge essential devices by 9:30 PM. Review the next published schedule before planning.");
   const heroSlides = [
     ["Stay ahead of", "the switch.", "Clear, timely load schedule updates for your area—so your day can keep moving."],
     ["Plan with", "confidence.", "Compare upcoming service windows and keep your household prepared."],
@@ -568,8 +569,12 @@ function LandingPage() {
         </div>
         <div className="ai-demo">
           <div className="ai-question">“What should I prepare for tomorrow?”</div>
-          <div className="ai-answer"><span className="brand-mark">R</span><p><b>Recommended prep window</b><br />Charge essential devices by 9:30 PM. The next published schedule begins at 10:00 PM for Thimphu North.</p></div>
-          <div className="ai-chips"><button type="button">Charge devices</button><button type="button">Save a reminder</button><button type="button">View schedule</button></div>
+          <div className="ai-answer"><span className="brand-mark">R</span><p><b>Recommended prep window</b><br />{aiAnswer}</p></div>
+          <div className="ai-chips">
+            <button type="button" onClick={async()=>{try{const response=await apiRequest<{reply:string}>("/api/v1/ai/chat",{method:"POST",body:JSON.stringify({message:"What should I prepare for the next schedule?"})});setAiAnswer(response.data.reply);}catch(error){setAiAnswer(error instanceof Error?error.message:"The assistant is unavailable.");}}}>Charge devices</button>
+            <button type="button" onClick={() => setAiAnswer("Reminder prepared: review your published schedule 30 minutes before the next window.")}>Save a reminder</button>
+            <button type="button" onClick={()=>{window.location.href="/schedules"}}>View schedule</button>
+          </div>
         </div>
       </section>
 
