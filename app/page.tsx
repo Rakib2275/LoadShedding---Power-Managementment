@@ -417,6 +417,7 @@ function LandingPage() {
   const [darkMode, setDarkMode] = useState(false);
   const [slide, setSlide] = useState(0);
   const [subscribed, setSubscribed] = useState(false);
+  const [newsletterError, setNewsletterError] = useState("");
   const heroSlides = [
     ["Stay ahead of", "the switch.", "Clear, timely load schedule updates for your area—so your day can keep moving."],
     ["Plan with", "confidence.", "Compare upcoming service windows and keep your household prepared."],
@@ -611,11 +612,24 @@ function LandingPage() {
 
       <section className="newsletter-section">
         <div><span className="eyebrow">NETWORK UPDATES</span><h2>Get a useful weekly briefing</h2></div>
-        <form onSubmit={(event) => {event.preventDefault(); setSubscribed(true);}}>
+        <form onSubmit={async (event) => {
+          event.preventDefault();
+          const form = event.currentTarget;
+          const email = String(new FormData(form).get("email") || "");
+          setNewsletterError("");
+          try {
+            await apiRequest<{email:string;subscribed:boolean}>("/api/v1/newsletter/subscribe",{method:"POST",body:JSON.stringify({email})});
+            setSubscribed(true);
+            form.reset();
+          } catch (requestError) {
+            setNewsletterError(requestError instanceof Error ? requestError.message : "Unable to subscribe.");
+          }
+        }}>
           <label className="sr-only" htmlFor="newsletter-email">Email address</label>
           <input id="newsletter-email" type="email" required placeholder="you@example.com" />
           <button className="button button-dark" type="submit">{subscribed ? "Subscribed ✓" : "Subscribe"}</button>
         </form>
+        {newsletterError && <p className="form-error" role="alert">{newsletterError}</p>}
       </section>
 
       <section className="landing-cta">
